@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loopprune"
+version = "0.1.0"
+description = "Recurrent pruning and recovery for looped diffusion Transformers"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = ["numpy>=1.26,<3", "pillow>=10", "safetensors>=0.4", "huggingface-hub>=0.30"]
+
+[project.optional-dependencies]
+models = ["torch>=2.7", "transformers==5.13.1", "diffusers==0.40.0", "accelerate>=1.2", "sentencepiece>=0.2", "einops>=0.8"]
+eval = ["pyarrow>=17", "datasets>=3.0", "scipy>=1.13", "tqdm>=4.66"]
+runtime = ["cloudpickle>=3", "nvidia-ml-py>=12"]
+
+[project.scripts]
+loopprune = "loopprune.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+loopprune = ["resources/**/*.py", "resources/**/*.json", "resources/**/*.cu", "resources/**/*.cpp", "resources/**/*.sh", "resources/**/*.h", "resources/**/*.patch", "resources/**/*.cuh", "resources/**/LICENSE*"]

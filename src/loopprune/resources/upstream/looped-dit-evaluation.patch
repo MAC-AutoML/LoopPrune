@@ -1,0 +1,141 @@
+diff --git a/looped_dit/eval/dpg.py b/looped_dit/eval/dpg.py
+index bec527e..164ffa9 100644
+--- a/looped_dit/eval/dpg.py
++++ b/looped_dit/eval/dpg.py
+@@ -46,6 +46,7 @@ def score_grids(paths: list[str], questions: dict[str, dict], mplug: str, resolu
+     vqa = pipeline(Tasks.visual_question_answering, model=mplug, device="gpu" if torch.cuda.is_available() else "cpu")
+     r = resolution
+     crops = [(0, 0, r, r), (r, 0, 2 * r, r), (0, r, r, 2 * r), (r, r, 2 * r, 2 * r)]
++    crops = crops[:int(os.environ.get('EP_DPG_SAMPLES',4))]
+     results = []
+     for n, path in enumerate(paths, 1):
+         item = questions[Path(path).stem]
+@@ -101,6 +102,7 @@ def main() -> None:
+         l1[category.split("-")[0].strip()].extend(values)
+     summary = {
+         "benchmark": "dpg",
++        "samples_per_prompt": int(os.environ.get("EP_DPG_SAMPLES",4)),
+         "overall": 100 * float(np.mean(list(per_prompt.values()))),
+         "num_prompts": len(per_prompt),
+         "l1_categories": {k: 100 * float(np.mean(v)) for k, v in sorted(l1.items())},
+diff --git a/looped_dit/eval/judge.py b/looped_dit/eval/judge.py
+index 31cfdcc..6948a0c 100644
+--- a/looped_dit/eval/judge.py
++++ b/looped_dit/eval/judge.py
+@@ -25,12 +25,8 @@ from typing import Any
+ 
+ from .benchmarks import Prompt, image_path, load_prompts
+ 
+-COREBENCH_SYSTEM = (
+-    "You are an AI quality auditor for text-to-image generation. Answer the yes/no question using only clear "
+-    "visual evidence in the image. The original prompt is context, not evidence. Ambiguity, missing details, and "
+-    "partially visible evidence count as no. For conditional questions, answer yes only when both the condition "
+-    "and the main clause are visibly true. Return exactly one word: yes or no."
+-)
++# Released Looped-DiT evaluation rubric, used for comparison with its model cards.
++COREBENCH_SYSTEM = 'You are an AI quality auditor for text-to-image generation. Answer the yes/no question using only clear visual evidence in the image. The original prompt is context, not evidence. Ambiguity, missing details, and partially visible evidence count as no. For conditional questions, answer yes only when both the condition and the main clause are visibly true. Return exactly one word: yes or no.'
+ # Qwen's chat template inserts this system message when none is given, which is
+ # what the official PRISM script does.
+ PRISM_SYSTEM = "You are a helpful assistant."
+@@ -43,7 +39,7 @@ PRISM_SCRIPT_SHA256 = "d56136f991f37b0b6621bdc5a1f211c2beb63fa4721b312041552c535
+ DEFAULTS = {  # judge model and decoding budget per benchmark
+     "prism": dict(judge_model="Qwen/Qwen2.5-VL-72B-Instruct", samples_per_prompt=1, batch_size=64,
+                   max_model_len=16384, max_new_tokens=1024, max_failed=8),
+-    "corebench": dict(judge_model="Qwen/Qwen3-VL-32B-Thinking", samples_per_prompt=4, batch_size=256,
++    "corebench": dict(judge_model="Qwen/Qwen3-VL-32B-Thinking", samples_per_prompt=4, batch_size=2048,
+                       max_model_len=32768, max_new_tokens=4096, max_failed=64),
+ }
+ 
+@@ -103,8 +99,15 @@ class VLLMJudge:
+         prompt = self.processor.apply_chat_template(
+             messages, tokenize=False, add_generation_prompt=True, add_vision_id=request.vision_id
+         )
+-        images, _ = process_vision_info(messages)
+-        return {"prompt": prompt, "multi_modal_data": {"image": images}}
++        # Questions for one image are contiguous. Official CoRe reuses this same
++        # preprocessed image for every checklist item, rather than resizing it again.
++        image_key = (request.image, request.image_options)
++        if image_key != getattr(self, "_last_image_key", None):
++            self._last_image_inputs, _ = process_vision_info(
++                messages
++            )
++            self._last_image_key = image_key
++        return {"prompt": prompt, "multi_modal_data": {"image": self._last_image_inputs}}
+ 
+     def generate(self, requests: list[Request], max_new_tokens: int, temperature: float = 0.0, n: int = 1) -> list[list[str]]:
+         params = self.sampling_params(
+@@ -120,7 +123,9 @@ def strip_thinking(text: str) -> str:
+     return re.sub(r"<think>.*?</think>", "", text.split("</think>")[-1], flags=re.DOTALL).strip()
+ 
+ 
+-def extract_score(text: str, max_score: float) -> float:
++def extract_score(text: str, max_score: float, require_final: bool = False) -> float:
++    if require_final and "</think>" not in text:
++        raise ValueError("thinking judge did not reach its final answer")
+     cleaned = strip_thinking(text)
+     try:
+         value = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE)).get("score")
+@@ -233,6 +238,8 @@ def main() -> None:
+     records = {}
+     if results_path.exists():
+         records = {r["key"]: r for r in map(json.loads, results_path.read_text(encoding="utf-8").splitlines())}
++    if args.benchmark == "corebench":
++        records = {key: record for key, record in records.items() if "</think>" in record["response"]}
+     pending = [r for r in requests if r.key not in records]
+     print(f"[judge] {args.benchmark}: {len(requests)} judgments, {len(pending)} to run", flush=True)
+     if pending:
+@@ -245,7 +252,7 @@ def main() -> None:
+                 batch = pending[start : start + args.batch_size]
+                 for request, (response,) in zip(batch, judge.generate(batch, max_new_tokens)):
+                     try:
+-                        score = extract_score(response, request.max_score)
++                        score = extract_score(response, request.max_score, require_final=args.benchmark == "corebench")
+                     except ValueError:
+                         retry.append(request)
+                         continue
+diff --git a/looped_dit/eval/spatial_geneval.py b/looped_dit/eval/spatial_geneval.py
+index 34b1467..0c7d15b 100644
+--- a/looped_dit/eval/spatial_geneval.py
++++ b/looped_dit/eval/spatial_geneval.py
+@@ -20,20 +20,9 @@ from statistics import mean
+ from .benchmarks import image_path, load_prompts
+ from .judge import Request, VLLMJudge, strip_thinking, write_jsonl
+ 
+-SYSTEM_PROMPT = "You are a professional image critic. Answer only from visible evidence in the image."
+-PROMPT_TEMPLATE = """### Task Description:
+-Carefully examine the image and answer the following 10 multiple-choice questions.
+-Only rely on the image. Do not infer answers from the text-to-image prompt or external knowledge.
+-
+-### Multiple-Choice Questions:
+-{questions}
+-
+-### Instructions:
+-1. Answer the 10 questions on exactly 10 separate lines and preserve their order.
+-2. Begin each line with exactly one option letter followed by a colon, such as `A:` or `E:`.
+-3. Give a brief reason after the option on the same line.
+-4. Select `E: None` when the image does not provide enough visual evidence.
+-"""
++SYSTEM_PROMPT = "You are a professional image critic."
++# Exact rubric from the official SpatialGenEval stage1 evaluator.
++PROMPT_TEMPLATE = "\n### Task Description: \nYou are tasked with carefully examining the provided image and answering the following 10 multiple-choice questions. You MUST ONLY rely on the provided image to answer the questions. DO NOT use any external resources like world knowledge or external information beyond the provided image.\n\n### Multiple-Choice Questions:\n##Multiple-Choice Questions##\n\n### Instructions:\n1. Answer these 10 questions on a separate 10 lines, beginning with the correct choice option (A/B/C/D/E/..., not the number) and followed by a detailed reason (in the same line as answer).\n2. Maintain the exact order of the questions in your answers.\n3. Provide only one answer per question.\n4. Each answer must be on its own line.\n5. Ensure the index of answers matches the index of questions.\n6. Select the option 'E: None' when the image can not answer the question.\n\n### Output Format (Example, 10 lines for 10 questions):\nE: None - The image does not depict a log or any specific object categories clearly enough to match any listed options.\nB: Large and brown bear, small and red fox - The bear is visibly larger and brown, while the fox is smaller and red.\nC: The bear is on the left and the fox is on the right - The bear appears on the left and the fox on the right side of the image.\nA: The bear is facing the fox - The bear is looking directly at the fox, indicating it is facing the fox.\nB: They are positioned opposite each other on the left and right - They are facing each other from opposite sides of the image.\nE: None - The image does not provide clear indication of height comparison that matches the provided statements.\nB: They are positioned closely together - Bear and fox are seen near each other, interacting without any major distance or separation.\nE: None - The image does not show any notable occlusion from logs or surrounding objects.\nE: None - The image does not show the bear initiating any of the described motions.\nE: None - No direct causal results of the bear's movement are depicted in the image.\n"
+ ANSWER_LINE = re.compile(r"^\s*(?:\d+\s*[.)-]\s*)?(?:answer\s*\d*\s*[:=-]\s*)?\**([A-E])\**\s*[:.)-]", re.IGNORECASE)
+ 
+ 
+@@ -68,7 +57,7 @@ def main() -> None:
+             if not image.exists():
+                 raise FileNotFoundError(image)
+             questions = "\n".join(str(q).strip() for q in prompt.metadata["questions"])
+-            text = PROMPT_TEMPLATE.format(questions=questions)
++            text = PROMPT_TEMPLATE.replace("##Multiple-Choice Questions##", questions)
+             requests.append(Request(prompt, sample, "multiple_choice", 0, image, SYSTEM_PROMPT, text, 1))
+ 
+     out_dir = Path(args.out_dir)
+@@ -80,7 +69,7 @@ def main() -> None:
+     pending = {r.key: r for r in requests if r.key not in rows}
+     valid: dict[str, list[list[str]]] = {key: [] for key in pending}
+     if pending:
+-        judge = VLLMJudge(args.judge_model, args.tensor_parallel_size, args.max_model_len)
++        judge = VLLMJudge(args.judge_model, args.tensor_parallel_size, args.max_model_len, repetition_penalty=1.05)
+         for _ in range(args.retries):  # draw rollouts until every image has enough parseable ones
+             keys = list(pending)
+             for start in range(0, len(keys), args.batch_size):
