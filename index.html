@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LoopPrune prunes the shared blocks of looped diffusion Transformers and recovers denoising quality across recurrent positions.">
+  <meta name="theme-color" content="#f4f7fa">
+  <meta name="citation_title" content="LoopPrune: Recurrent Pruning for Looped Diffusion Transformers">
+  <meta name="citation_author" content="Weizhong Huang">
+  <meta name="citation_author" content="Huaijia Kou">
+  <meta name="citation_author" content="Yan Zhang">
+  <meta name="citation_author" content="Fei Chao">
+  <meta name="citation_author" content="Xiawu Zheng">
+  <meta name="citation_author" content="Liujuan Cao">
+  <meta name="citation_publication_date" content="2026/11/17">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2611.22757">
+  <title>LoopPrune · Recurrent Pruning for Looped Diffusion Transformers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <div class="progress-bar" id="progress-bar" aria-hidden="true"></div>
+  <a class="skip" href="#content">Skip to content</a>
+
+  <header class="nav">
+    <div class="wrap nav-content">
+      <a class="wordmark" href="#top"><span aria-hidden="true" class="mark">↻</span> Loop<span>Prune</span></a>
+      <nav aria-label="Sections">
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#cite">Citation</a>
+        <a class="nav-github" href="https://github.com/MAC-AutoML/LoopPrune" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero" id="top" aria-labelledby="title">
+      <div class="wrap">
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <div class="pill-row">
+              <span class="pill cyan-pill">arXiv:2611.22757</span>
+              <span class="pill dark-pill">Looped Diffusion Transformers</span>
+            </div>
+            <h1 id="title"><span>LoopPrune</span> Recurrent Pruning for Looped Diffusion Transformers</h1>
+            <p class="authors">
+              <span>Weizhong Huang</span>, <span>Huaijia Kou</span>, <span>Yan Zhang</span>, <span>Fei Chao</span>, <span>Xiawu Zheng</span>, <span>Liujuan Cao</span>
+            </p>
+            <p class="affiliation">Xiamen University</p>
+            <div class="actions">
+              <a class="button primary" href="https://arxiv.org/abs/2611.22757" target="_blank" rel="noopener">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                arXiv Paper
+              </a>
+              <a class="button" href="https://arxiv.org/pdf/2611.22757" target="_blank" rel="noopener">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                PDF
+              </a>
+              <a class="button" href="https://github.com/MAC-AutoML/LoopPrune" target="_blank" rel="noopener">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+                GitHub Code
+              </a>
+            </div>
+          </div>
+          <figure class="hero-illustration">
+            <div class="hero-img-wrap zoomable" id="hero-zoom" data-caption="Four identical shared Transformer layers linked by a matte-teal recurrent return rail, with pruned modules cleanly detaching in parallel across all loop positions.">
+              <img id="hero-cover-img" src="assets/cover-photonic-chip.webp" alt="Four stacked translucent frosted-glass layers connected by a matte-teal return loop, with aligned rose-coral pruned modules detaching in parallel." width="1440" height="960" fetchpriority="high">
+            </div>
+            <figcaption>
+              <span>Shared blocks &amp; synchronized recurrent pruning</span>
+              <span class="zoom-pill" aria-hidden="true">Click to zoom</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="metrics" aria-label="Headline results">
+          <article>
+            <div class="metric-top"><strong>93.14%</strong><span class="metric-tag">+9.49 pts</span></div>
+            <p>Dense accuracy retained at 30% structured pruning on Looped-DiT B/16</p>
+          </article>
+          <article>
+            <div class="metric-top"><strong>34.36–44.64%</strong><span class="metric-tag">H20 GPU</span></div>
+            <p>Peak allocated GPU memory saved on SDXSv3 across pruning formats</p>
+          </article>
+          <article>
+            <div class="metric-top"><strong>1.46–1.74×</strong><span class="metric-tag">3 Backends</span></div>
+            <p>SDXSv3 denoising speedup across PyTorch, vLLM-Omni, and SGLang</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap content-section reveal" id="method" aria-labelledby="method-title">
+      <div class="intro">
+        <div>
+          <p class="kicker">Method</p>
+          <h2 id="method-title">One shared structure across recurrent positions</h2>
+        </div>
+        <p>Looped diffusion Transformers reuse the same blocks across multiple loop invocations. Those blocks process distinct latent states while incurring repeated attention and MLP compute. LoopPrune aggregates sensitivity across every recurrent position to select, reconstruct, and recover a compact shared denoiser.</p>
+      </div>
+
+      <figure class="figure zoomable" data-caption="LoopPrune pipeline: recurrent-aware importance estimation, pooled covariance reconstruction, and dense-teacher gradient recovery.">
+        <img src="assets/method.webp" alt="LoopPrune pipeline with recurrent-aware pruning, pooled projection reconstruction and gradient-based recovery." width="1417" height="537" loading="lazy">
+        <figcaption class="figure-bar">
+          <span>The LoopPrune three-stage pipeline from the paper</span>
+          <span class="zoom-hint" aria-hidden="true">Click to expand</span>
+        </figcaption>
+      </figure>
+
+      <div class="method-grid">
+        <article class="method-prune">
+          <div class="stage-head"><span class="stage-mark" aria-hidden="true"></span><span class="stage-num">01</span></div>
+          <h3>Recurrent-aware pruning</h3>
+          <p>Combine the coherent overall effect of removing a shared channel or weight with the variation of its contribution across recurrent positions.</p>
+        </article>
+        <article class="method-reconstruct">
+          <div class="stage-head"><span class="stage-mark" aria-hidden="true"></span><span class="stage-num">02</span></div>
+          <h3>Shared reconstruction</h3>
+          <p>Pool input activation statistics from all loop positions and solve a damped least-squares problem to compensate retained projections.</p>
+        </article>
+        <article class="method-recover">
+          <div class="stage-head"><span class="stage-mark" aria-hidden="true"></span><span class="stage-num">03</span></div>
+          <h3>Gradient-based recovery</h3>
+          <p>Match complete denoising predictions and text guidance against the frozen dense teacher, initialized from matched student states.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="results reveal" id="results" aria-labelledby="results-title">
+      <div class="wrap content-section">
+        <div class="intro">
+          <div>
+            <p class="kicker">Experiments</p>
+            <h2 id="results-title">Accuracy and deployment efficiency</h2>
+          </div>
+          <p>Experiments span four open-source looped diffusion models, six text-to-image benchmarks, and structured, unstructured, and 2:4 semi-structured pruning. SDXSv3 deployment is benchmarked natively across PyTorch, vLLM-Omni, and SGLang Diffusion.</p>
+        </div>
+
+        <div class="exp-tabs" role="tablist" aria-label="Experiment views">
+          <button type="button" role="tab" id="tab-quality" aria-controls="panel-quality" aria-selected="true">Quality (6 Benchmarks)</button>
+          <button type="button" role="tab" id="tab-efficiency" aria-controls="panel-efficiency" aria-selected="false">SDXSv3 Efficiency</button>
+          <button type="button" role="tab" id="tab-curves" aria-controls="panel-curves" aria-selected="false">Pruning Curves</button>
+        </div>
+
+        <div class="data-card" id="panel-quality" role="tabpanel" aria-labelledby="tab-quality">
+          <div class="card-head">
+            <h3>Representative quality results (Table 1)</h3>
+            <a class="chip-link" href="https://github.com/MAC-AutoML/LoopPrune#-key-results" target="_blank" rel="noopener">View on GitHub ↗</a>
+          </div>
+          <div class="scroll-table" tabindex="0" role="region" aria-label="Quality results table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Pruning</th>
+                  <th scope="col">Dense</th>
+                  <th scope="col">Best baseline</th>
+                  <th scope="col">LoopPrune</th>
+                  <th scope="col">Gain</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Looped-DiT B/16</th><td>30% structured</td><td>72.32</td><td>57.87</td><td><strong>67.36</strong></td><td><span class="delta">+9.49</span></td></tr>
+                <tr><th scope="row">Looped-DiT B/16</th><td>2:4 semi-structured</td><td>72.32</td><td>62.96</td><td><strong>66.23</strong></td><td><span class="delta">+3.27</span></td></tr>
+                <tr><th scope="row">Looped-DiT B/16</th><td>50% unstructured</td><td>72.32</td><td>69.20</td><td><strong>70.88</strong></td><td><span class="delta">+1.68</span></td></tr>
+                <tr><th scope="row">SDXSv3</th><td>50% unstructured</td><td>43.67</td><td>43.33</td><td><strong>43.80</strong></td><td><span class="delta">+0.47</span></td></tr>
+                <tr><th scope="row">Surjo-Image-Preview</th><td>2:4 semi-structured</td><td>48.71</td><td>38.10</td><td><strong>41.39</strong></td><td><span class="delta">+3.29</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">Unweighted mean across GenEval, DPG-Bench, TIIF-Bench short, English PRISM-Bench, T2I-CoReBench, and SpatialGenEval.</p>
+        </div>
+
+        <div class="data-card" id="panel-efficiency" role="tabpanel" aria-labelledby="tab-efficiency" hidden>
+          <div class="card-head">
+            <h3>SDXSv3 denoising latency and peak memory</h3>
+            <span class="meta-pill">1× NVIDIA H20 · Batch 16 · 768×768 · 28 steps</span>
+          </div>
+          <div class="scroll-table" tabindex="0" role="region" aria-label="Efficiency results table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Pruning</th>
+                  <th scope="col">PyTorch (s)</th>
+                  <th scope="col">vLLM-Omni (s)</th>
+                  <th scope="col">SGLang (s)</th>
+                  <th scope="col">Speedup</th>
+                  <th scope="col">Memory (MiB)</th>
+                  <th scope="col">Saved</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="ref-row"><th scope="row">Dense</th><td>21.36</td><td>21.54</td><td>21.36</td><td>1.00×</td><td>1931.0</td><td>—</td></tr>
+                <tr><th scope="row">30% structured</th><td>14.31</td><td>14.33</td><td>14.32</td><td><span class="delta">1.49×</span></td><td>1267.5</td><td>-34.4%</td></tr>
+                <tr><th scope="row">60% unstructured</th><td>14.68</td><td>14.61</td><td>14.57</td><td><span class="delta">1.47×</span></td><td><strong>1069.1</strong></td><td>-44.6%</td></tr>
+                <tr><th scope="row">2:4 semi-structured</th><td><strong>12.39</strong></td><td><strong>12.40</strong></td><td><strong>12.39</strong></td><td><span class="delta">1.74×</span></td><td>1144.9</td><td>-40.7%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">Peak allocated memory is consistent across PyTorch, vLLM-Omni, and SGLang Diffusion under identical latent inputs and conditioning.</p>
+        </div>
+
+        <div class="data-card" id="panel-curves" role="tabpanel" aria-labelledby="tab-curves" hidden>
+          <div class="card-head">
+            <h3>Quality retention across pruning rates</h3>
+            <span class="meta-pill">Click image to zoom</span>
+          </div>
+          <figure class="figure inline zoomable" data-caption="Looped-DiT B/16 quality retention across structured, unstructured, and 2:4 pruning budgets versus the strongest baseline.">
+            <img src="assets/paper-overview.webp" alt="Looped-DiT B/16 quality retention across structured, unstructured, and 2:4 settings, compared with the strongest baseline at each budget." width="659" height="517" loading="lazy">
+            <figcaption>Looped-DiT B/16 quality retention across structured, unstructured, and 2:4 pruning regimes, compared against the strongest baseline at each budget.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap content-section reveal" id="cite" aria-labelledby="cite-title">
+      <div class="cite-layout">
+        <div>
+          <p class="kicker">Reference</p>
+          <h2 id="cite-title">Citation</h2>
+          <p class="cite-sub">If you find LoopPrune useful in your work on diffusion compression or looped architectures, please cite our paper.</p>
+        </div>
+        <div class="citation-box">
+          <div class="citation-head">
+            <span class="code-label">loopprune.bib</span>
+            <button class="copy-btn" id="copy" type="button" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy BibTeX</span>
+            </button>
+          </div>
+          <span id="copy-status" class="visually-hidden" role="status"></span>
+          <pre><code id="bibtex">@article{huang2026loopprune,
+  title   = {LoopPrune: Recurrent Pruning for Looped Diffusion Transformers},
+  author  = {Huang, Weizhong and Kou, Huaijia and Zhang, Yan and Chao, Fei
+             and Zheng, Xiawu and Cao, Liujuan},
+  journal = {arXiv preprint arXiv:2611.22757},
+  year    = {2026}
+}</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p class="footer-brand">LoopPrune · Xiamen University</p>
+      <p class="small">Inspired by the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>.</p>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Expanded figure preview">
+    <div class="lightbox-inner">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">✕</button>
+      <img id="lightbox-img" src="" alt="">
+      <p id="lightbox-caption"></p>
+    </div>
+  </dialog>
+</body>
+</html>
